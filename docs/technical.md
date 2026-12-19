@@ -30,14 +30,11 @@ ticket-support-system/
 │       │   ├── security.py
 │       │   ├── dependencies.py
 │       │   ├── exceptions.py
-│       │   └── redis_client.py
 │       ├── db/
 │       │   ├── base.py
 │       │   ├── session.py
-│       │   └── models/
-│       │       ├── user.py
-│       │       ├── ticket.py
-│       │       └── comment.py
+│       │   └── redis.py
+│       │   └── models.py
 │       └── modules/
 │           ├── auth/
 │           │   ├── router.py
