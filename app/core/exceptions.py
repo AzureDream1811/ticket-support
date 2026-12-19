@@ -31,6 +31,10 @@ class ConflictException(AppException):
     status_code: int = 409
     default_message: str = "Conflict"
 
+class RequestValidationError(AppException):
+    status_code: int = 422
+    default_message: str = "Request validation error"
+
 
 class ServiceUnavailableException(AppException):
     status_code: int = 503

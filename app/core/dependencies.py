@@ -11,6 +11,7 @@ from app.core.exceptions import (
     NotFoundException,
     UnauthorizedException,
 )
+from app.db.enums import UserRole
 from app.db.models import User
 from app.db.redis import get_redis_client
 from app.db.session import get_db
@@ -41,3 +42,10 @@ def get_current_user(request: Request, db: DBSession, redis: RedisClient) -> Use
     return user
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+def get_current_admin(user: CurrentUser) -> User:
+    if user.role != UserRole.ADMIN:
+        raise ForbiddenException("User is not an admin")
+    return user
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]
