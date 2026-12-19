@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from app.core.dependencies import CurrentAdmin, CurrentUser, DBSession
 from app.modules.auth.schemas import UserResponse
@@ -11,6 +11,7 @@ from app.modules.user.schemas import (
 )
 from app.modules.user.service import (
     get_current_user_service,
+    get_users_service,
     update_current_user_service,
     update_user_role_with_id,
     update_user_status_with_id,
@@ -32,8 +33,13 @@ def update_current_user(
 
 
 @router.get("")
-def read_users():
-    pass
+def read_users(
+    db: DBSession,
+    admin: CurrentAdmin,
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=20, ge=1, le=100),
+):
+    return get_users_service(db, page, size)
 
 
 @router.patch("/{user_id}/role")

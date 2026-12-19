@@ -33,7 +33,16 @@ def update_current_user_service(
     return UserResponse.model_validate(user)
 
 
-def update_user_role_with_id(db: Session, user_id: UUID, role: UserRole) -> UserResponse:
+def get_users_service(db: Session, page: int = 1, size: int = 20) -> list[UserResponse]:
+    offset = (page - 1) * size
+    limit = size
+    users = db.query(User).offset(offset).limit(limit).all()
+    return [UserResponse.model_validate(user) for user in users]
+
+
+def update_user_role_with_id(
+    db: Session, user_id: UUID, role: UserRole
+) -> UserResponse:
     user = get_user_by_id(db, user_id)
 
     if not user:
@@ -58,7 +67,10 @@ def update_user_role_with_id(db: Session, user_id: UUID, role: UserRole) -> User
     db.refresh(user)
     return UserResponse.model_validate(user)
 
-def update_user_status_with_id(db: Session, user_id: UUID, is_active: bool) -> UserResponse:
+
+def update_user_status_with_id(
+    db: Session, user_id: UUID, is_active: bool
+) -> UserResponse:
     user = get_user_by_id(db, user_id)
 
     if not user:
