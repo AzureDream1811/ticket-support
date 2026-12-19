@@ -20,5 +20,5 @@ def create_user(db: Session, email: str, hashed_password: str, full_name: str) -
         full_name=full_name,
     )
     db.add(db_user)
-    db.refresh(db_user)
+    db.flush()
     return db_user
