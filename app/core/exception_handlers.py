@@ -1,0 +1,21 @@
+# app/core/exception_handlers.py
+
+from fastapi import Request
+from fastapi.responses import JSONResponse
+
+from app.core.exceptions import AppException
+
+
+async def app_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+    if not isinstance(exc, AppException):
+        raise exc
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "message": exc.message,
+        },
+    )
