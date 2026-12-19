@@ -1,0 +1,19 @@
+# API and validation
+fastapi
+uvicorn[standard]
+pydantic>=2,<3
+pydantic-settings>=2,<3
+email-validator
+
+# Database and migrations
+SQLAlchemy>=2,<3
+psycopg[binary]>=3,<4
+alembic
+
+# Authentication and security
+redis
+pwdlib[argon2]
+
+# Testing
+pytest
+httpx
