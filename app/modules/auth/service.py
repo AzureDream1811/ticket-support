@@ -12,7 +12,7 @@ from app.modules.auth.exceptions import (
 from app.modules.auth.repository import create_user, get_user_by_email
 from app.modules.auth.schemas import (
     LoginRequest,
-    LoginResponse,
+    LoginResult,
     RegisterRequest,
     UserResponse,
 )
@@ -30,14 +30,14 @@ def register_service(db: Session, request: RegisterRequest) -> UserResponse:
     return UserResponse.model_validate(db_user)
 
 
-def login_service(db: Session, redis: Redis, request: LoginRequest) -> LoginResponse:
+def login_service(db: Session, redis: Redis, request: LoginRequest) -> LoginResult:
     db_user = get_user_by_email(db, request.email)
     if not db_user or not verify_password(request.password, db_user.hashed_password):
         raise UserNotFoundException(message="Invalid email or password")
 
-    create_session(redis, db_user.id)
+    session_id = create_session(redis, db_user.id)
 
-    return LoginResponse(user=UserResponse.model_validate(db_user))
+    return LoginResult(session_id=session_id, user=UserResponse.model_validate(db_user))
 
 
 def logout_service(redis: Redis, session_id: str):
