@@ -1,4 +1,5 @@
-from pydantic import computed_field
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,7 +21,7 @@ class Settings(BaseSettings):
     SESSION_TTL: int = 86400  # 1 day in seconds
     SESSION_COOKIE_NAME: str = "session_id"
     SESSION_COOKIE_SECURE: bool = False  # Set to True in production
-    SESSION_COOKIE_SAMESITE: str = "lax"  # Can be 'lax', 'strict', or 'none' to control cross-site request behavior
+    SESSION_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"  # Can be 'lax', 'strict', or 'none' to control cross-site request behavior
 
     model_config = SettingsConfigDict(
         env_file=".env", 
@@ -28,12 +29,10 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8"
     )
 
-    @computed_field
     @property
     def DATABASE_URL(self) -> str:
-        return f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        return f"postgresql+psycopg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
 
-    @computed_field
     @property
     def REDIS_URL(self) -> str:
         if self.REDIS_PASSWORD:
