@@ -5,12 +5,13 @@ from fastapi import Depends, Request
 from redis import Redis
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
+from app.core.config import settings
 from app.core.exceptions import (
     ForbiddenException,
     NotFoundException,
     UnauthorizedException,
 )
+from app.db.enums import UserRole
 from app.db.models import User
 from app.db.redis import get_redis_client
 from app.db.session import get_db
@@ -23,7 +24,7 @@ RedisClient = Annotated[Redis, Depends(get_redis_client)]
 
 def get_current_user(request: Request, db: DBSession, redis: RedisClient) -> User:
     
-    session_id = request.cookies.get(Settings.SESSION_COOKIE_NAME)
+    session_id = request.cookies.get(settings.SESSION_COOKIE_NAME)
     if not session_id:
         raise UnauthorizedException("No session cookie found")
 
@@ -40,4 +41,11 @@ def get_current_user(request: Request, db: DBSession, redis: RedisClient) -> Use
     
     return user
 
-current_user = Annotated[User, Depends(get_current_user)]
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+def get_current_admin(user: CurrentUser) -> User:
+    if user.role != UserRole.ADMIN:
+        raise ForbiddenException("User is not an admin")
+    return user
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]
