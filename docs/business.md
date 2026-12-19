@@ -40,7 +40,13 @@ Ticket gồm tiêu đề, mô tả, mức ưu tiên (LOW, MEDIUM, HIGH, URGENT),
 
 ## 6. Non-functional Requirements
 
-NFR-01: Chỉ người có quyền được truy cập dữ liệu. NFR-02: Mật khẩu không được lưu dạng văn bản thuần. NFR-03: Các thay đổi phải nhất quán và có thời điểm cập nhật. NFR-04: Lỗi nghiệp vụ phải có thông báo rõ ràng. NFR-05: Có thể chạy và demo API trên môi trường local.
+| **ID** | **mô tả**                                             |
+| ------ | ----------------------------------------------------- |
+| NFR-01 | Chỉ người có quyền được truy cập dữ liệu.             |
+| NFR-02 | Mật khẩu không được lưu dạng văn bản thuần.           |
+| NFR-03 | Các thay đổi phải nhất quán và có thời điểm cập nhật. |
+| NFR-04 | Lỗi nghiệp vụ phải có thông báo rõ ràng.              |
+| NFR-05 | Có thể chạy và demo API trên môi trường local.        |
 
 ## 7. Business Workflow
 
