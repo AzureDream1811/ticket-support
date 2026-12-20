@@ -22,9 +22,16 @@ from app.modules.ticket.schemas import (
 def create_ticket_service(
     db: Session, user: User, request: TicketCreateRequest
 ) -> TicketResponse:
-    ticket = create_ticket(
-        db=db, title=request.title, description=request.description, user_id=user.id
-    )
+    try:
+        ticket = create_ticket(
+            db=db, title=request.title, description=request.description, user_id=user.id
+        )
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
 
     return TicketResponse.model_validate(ticket)
 
