@@ -13,7 +13,11 @@ from app.modules.ticket.schemas import (
     TicketListResponse,
     TicketResponse,
 )
-from app.modules.ticket.service import create_ticket_service, get_tickets_service
+from app.modules.ticket.service import (
+    create_ticket_service,
+    get_ticket_service,
+    get_tickets_service,
+)
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -36,8 +40,8 @@ def get_tickets(
 
 
 @router.get("/{ticket_id}")
-def get_ticket(db: DBSession, user: CurrentUser, ticket_id: UUID):
-    pass
+def get_ticket(db: DBSession, user: CurrentUser, ticket_id: UUID) -> TicketResponse:
+    return get_ticket_service(db=db, ticket_id=ticket_id)
 
 
 @router.patch("/{ticket_id}")

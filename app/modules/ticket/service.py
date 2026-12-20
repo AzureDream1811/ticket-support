@@ -1,10 +1,13 @@
+from uuid import UUID
+
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ForbiddenException
+from app.core.exceptions import ForbiddenException, NotFoundException
 from app.db.enums import UserRole
 from app.db.models import User
 from app.modules.ticket.repository import (
     create_ticket,
+    get_ticket_by_id,
     get_tickets,
     get_total_tickets,
     get_user_tickets,
@@ -54,3 +57,10 @@ def get_tickets_service(
         page=page,
         size=size,
     )
+
+
+def get_ticket_service(db: Session, ticket_id: UUID) -> TicketResponse:
+    ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
+    if not ticket:
+        raise NotFoundException("Ticket not found.")
+    return TicketResponse.model_validate(ticket)

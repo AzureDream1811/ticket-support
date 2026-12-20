@@ -53,3 +53,6 @@ def get_user_tickets(
         )
 
     return query.offset(offset).limit(limit).all()
+
+def get_ticket_by_id(db: Session, ticket_id: UUID) -> Ticket | None:
+    return db.query(Ticket).filter(Ticket.id == ticket_id).first()
