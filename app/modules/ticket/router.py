@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from app.core.dependencies import (
     CurrentAdmin,
@@ -8,30 +8,47 @@ from app.core.dependencies import (
     CurrentUserOrStaff,
     DBSession,
 )
-from app.modules.ticket.schemas import TicketCreateRequest, TicketResponse
-from app.modules.ticket.service import create_ticket_service
+from app.modules.ticket.schemas import (
+    TicketCreateRequest,
+    TicketListResponse,
+    TicketResponse,
+)
+from app.modules.ticket.service import create_ticket_service, get_tickets_service
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
+
 @router.post("", status_code=201)
-def create_ticket(db: DBSession, user: CurrentUser, request: TicketCreateRequest) -> TicketResponse:
+def create_ticket(
+    db: DBSession, user: CurrentUser, request: TicketCreateRequest
+) -> TicketResponse:
     return create_ticket_service(db=db, user=user, request=request)
 
+
 @router.get("")
-def get_tickets(db: DBSession, user: CurrentUser):
-    pass
+def get_tickets(
+    db: DBSession,
+    user: CurrentUser,
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+) -> TicketListResponse:
+    return get_tickets_service(db=db, user=user, page=page, size=size)
+
 
 @router.get("/{ticket_id}")
 def get_ticket(db: DBSession, user: CurrentUser, ticket_id: UUID):
     pass
 
+
 @router.patch("/{ticket_id}")
 def update_ticket(db: DBSession, user: CurrentUser, ticket_id: UUID):
     pass
 
+
 @router.patch("/{ticket_id}/assign")
 def assign_ticket(db: DBSession, user: CurrentAdmin, ticket_id: UUID):
     pass
+
 
 @router.patch("/{ticket_id}/status")
 def update_ticket_status(db: DBSession, user: CurrentUserOrStaff, ticket_id: UUID):

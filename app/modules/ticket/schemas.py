@@ -31,3 +31,11 @@ class TicketResponse(BaseModel):
     status: str
     created_at: str
     updated_at: str | None = None
+
+class TicketListResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    tickets: list[TicketResponse]
+    total: int
+    page: int
+    size: int

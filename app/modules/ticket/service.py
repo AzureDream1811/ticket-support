@@ -1,8 +1,19 @@
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import ForbiddenException
+from app.db.enums import UserRole
 from app.db.models import User
-from app.modules.ticket.repository import create_ticket
-from app.modules.ticket.schemas import TicketCreateRequest, TicketResponse
+from app.modules.ticket.repository import (
+    create_ticket,
+    get_tickets,
+    get_total_tickets,
+    get_user_tickets,
+)
+from app.modules.ticket.schemas import (
+    TicketCreateRequest,
+    TicketListResponse,
+    TicketResponse,
+)
 
 
 def create_ticket_service(
@@ -14,3 +25,32 @@ def create_ticket_service(
         )
 
         return TicketResponse.model_validate(ticket)
+
+
+def get_tickets_service(
+    db: Session, user: User, page: int = 1, size: int = 100
+) -> TicketListResponse:
+    total = get_total_tickets(db=db)
+    offset = (page - 1) * size
+    tickets = []
+
+    if user.role == UserRole.ADMIN:
+        tickets = get_tickets(db=db, offset=offset, limit=size)
+
+    elif user.role == UserRole.STAFF:
+        tickets = get_user_tickets(
+            db=db, offset=offset, limit=size, assigned_to_id=user.id
+        )
+
+    elif user.role == UserRole.USER:
+        tickets = get_user_tickets(db=db, user_id=user.id, offset=offset, limit=size)
+
+    else:
+        raise ForbiddenException("You do not have permission to access tickets.")
+
+    return TicketListResponse(
+        tickets=[TicketResponse.model_validate(ticket) for ticket in tickets],
+        total=total,
+        page=page,
+        size=size,
+    )
