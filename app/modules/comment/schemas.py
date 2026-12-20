@@ -19,3 +19,12 @@ class CommentResponse(BaseModel):
     user_id: UUID
     content: str
     created_at: datetime
+
+class CommentListResponse(BaseModel):
+
+    model_config = ConfigDict(from_attributes=True)
+
+    comments: list[CommentResponse]
+    total: int
+    page: int
+    size: int
