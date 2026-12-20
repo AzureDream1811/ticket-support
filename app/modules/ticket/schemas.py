@@ -20,14 +20,18 @@ class TicketUpdateRequest(BaseModel):
 
     title: str | None = None
     description: str | None = None
-    priority: str | None = None
-    status: str | None = None
 
 
 class TicketUpdateStatusRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     status: TicketStatus
+
+
+class TicketUpdatePriorityRequest(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    priority: TicketPriority
 
 
 class TicketAssignRequest(BaseModel):

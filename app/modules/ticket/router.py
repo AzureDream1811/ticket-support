@@ -14,6 +14,8 @@ from app.modules.ticket.schemas import (
     TicketCreateRequest,
     TicketListResponse,
     TicketResponse,
+    TicketUpdatePriorityRequest,
+    TicketUpdateRequest,
     TicketUpdateStatusRequest,
 )
 from app.modules.ticket.service import (
@@ -21,6 +23,8 @@ from app.modules.ticket.service import (
     create_ticket_service,
     get_ticket_service,
     get_tickets_service,
+    update_ticket_priority_service,
+    update_ticket_service,
     update_ticket_status_service,
 )
 
@@ -61,8 +65,10 @@ def get_ticket(db: DBSession, user: CurrentUser, ticket_id: UUID) -> TicketRespo
 
 
 @router.patch("/{ticket_id}")
-def update_ticket(db: DBSession, user: CurrentUser, ticket_id: UUID):
-    pass
+def update_ticket(
+    db: DBSession, user: CurrentUser, ticket_id: UUID, request: TicketUpdateRequest
+) -> TicketResponse:
+    return update_ticket_service(db=db, user=user, ticket_id=ticket_id, request=request)
 
 
 @router.patch("/{ticket_id}/assign")
@@ -80,5 +86,17 @@ def update_ticket_status(
     request: TicketUpdateStatusRequest,
 ):
     return update_ticket_status_service(
+        db=db, user=user, ticket_id=ticket_id, request=request
+    )
+
+
+@router.patch("/{ticket_id}/priority")
+def update_ticket_priority(
+    db: DBSession,
+    user: CurrentUserOrStaff,
+    ticket_id: UUID,
+    request: TicketUpdatePriorityRequest,
+):
+    return update_ticket_priority_service(
         db=db, user=user, ticket_id=ticket_id, request=request
     )

@@ -15,6 +15,8 @@ from app.modules.ticket.schemas import (
     TicketCreateRequest,
     TicketListResponse,
     TicketResponse,
+    TicketUpdatePriorityRequest,
+    TicketUpdateRequest,
     TicketUpdateStatusRequest,
 )
 
@@ -85,6 +87,30 @@ def get_ticket_service(db: Session, ticket_id: UUID) -> TicketResponse:
     return TicketResponse.model_validate(ticket)
 
 
+def update_ticket_service(
+    db: Session, user: User, ticket_id: UUID, request: TicketUpdateRequest
+) -> TicketResponse:
+    ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
+    if not ticket:
+        raise NotFoundException("Ticket not found.")
+
+    if user.role == UserRole.USER and ticket.user_id != user.id:
+        raise ForbiddenException("You do not have permission to update this ticket.")
+
+    if user.role == UserRole.STAFF and ticket.assigned_to_id != user.id:
+        raise ForbiddenException("You do not have permission to update this ticket.")
+
+    if request.title is not None:
+        ticket.title = request.title
+
+    if request.description is not None:
+        ticket.description = request.description
+
+    db.commit()
+
+    return TicketResponse.model_validate(ticket)
+
+
 def assign_ticket_service(
     db: Session, user: User, ticket_id: UUID, request: TicketAssignRequest
 ) -> TicketResponse:
@@ -133,6 +159,24 @@ def update_ticket_status_service(
         raise ForbiddenException("You do not have permission to update this ticket.")
 
     ticket.status = request.status
+    db.commit()
+
+    return TicketResponse.model_validate(ticket)
+
+def update_ticket_priority_service(
+    db: Session, user: User, ticket_id: UUID, request: TicketUpdatePriorityRequest
+) -> TicketResponse:
+    ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
+    if not ticket:
+        raise NotFoundException("Ticket not found.")
+
+    if user.role == UserRole.USER and ticket.user_id != user.id:
+        raise ForbiddenException("You do not have permission to update this ticket.")
+
+    if user.role == UserRole.STAFF and ticket.assigned_to_id != user.id:
+        raise ForbiddenException("You do not have permission to update this ticket.")
+
+    ticket.priority = request.priority
     db.commit()
 
     return TicketResponse.model_validate(ticket)
