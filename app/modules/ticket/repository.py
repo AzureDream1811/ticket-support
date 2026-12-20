@@ -13,15 +13,7 @@ def create_ticket(db: Session, title: str, description: str, user_id: UUID) -> T
     return db_ticket
 
 
-def get_total_tickets(db: Session) -> int:
-    return db.query(Ticket).count()
-
-
-def get_tickets(db: Session, offset: int = 0, limit: int = 100) -> list[Ticket]:
-    return db.query(Ticket).offset(offset).limit(limit).all()
-
-
-def get_user_tickets(
+def get_tickets(
     db: Session,
     offset: int,
     limit: int,
@@ -30,7 +22,7 @@ def get_user_tickets(
     status: TicketStatus | None = None,
     priority: TicketPriority | None = None,
     search: str | None = None,
-) -> list[Ticket]:
+) -> tuple[list[Ticket], int]:
     query = db.query(Ticket)
 
     if user_id:
@@ -52,7 +44,11 @@ def get_user_tickets(
             | (Ticket.description.ilike(search_pattern))
         )
 
-    return query.offset(offset).limit(limit).all()
+    total = query.count()
+
+    tickets = query.offset(offset).limit(limit).all()
+
+    return tickets, total
 
 def get_ticket_by_id(db: Session, ticket_id: UUID) -> Ticket | None:
     return db.query(Ticket).filter(Ticket.id == ticket_id).first()

@@ -3,14 +3,12 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ForbiddenException, NotFoundException
-from app.db.enums import UserRole
+from app.db.enums import TicketPriority, TicketStatus, UserRole
 from app.db.models import User
 from app.modules.ticket.repository import (
     create_ticket,
     get_ticket_by_id,
     get_tickets,
-    get_total_tickets,
-    get_user_tickets,
 )
 from app.modules.ticket.schemas import (
     TicketAssignRequest,
@@ -24,34 +22,46 @@ from app.modules.ticket.schemas import (
 def create_ticket_service(
     db: Session, user: User, request: TicketCreateRequest
 ) -> TicketResponse:
-    with db.begin():
-        ticket = create_ticket(
-            db=db, title=request.title, description=request.description, user_id=user.id
-        )
+    ticket = create_ticket(
+        db=db, title=request.title, description=request.description, user_id=user.id
+    )
 
-        return TicketResponse.model_validate(ticket)
+    return TicketResponse.model_validate(ticket)
 
 
 def get_tickets_service(
-    db: Session, user: User, page: int = 1, size: int = 100
+    db: Session,
+    user: User,
+    page: int = 1,
+    size: int = 10,
+    status: TicketStatus | None = None,
+    priority: TicketPriority | None = None,
+    search: str | None = None,
 ) -> TicketListResponse:
-    total = get_total_tickets(db=db)
-    offset = (page - 1) * size
-    tickets = []
 
-    if user.role == UserRole.ADMIN:
-        tickets = get_tickets(db=db, offset=offset, limit=size)
+    offset = (page - 1) * size
+    user_id = None
+    assigned_to_id = None
+
+    if user.role == UserRole.USER:
+        user_id = user.id
 
     elif user.role == UserRole.STAFF:
-        tickets = get_user_tickets(
-            db=db, offset=offset, limit=size, assigned_to_id=user.id
-        )
+        assigned_to_id = user.id
 
-    elif user.role == UserRole.USER:
-        tickets = get_user_tickets(db=db, user_id=user.id, offset=offset, limit=size)
-
-    else:
+    elif user.role != UserRole.ADMIN:
         raise ForbiddenException("You do not have permission to access tickets.")
+
+    tickets, total = get_tickets(
+        db=db,
+        offset=offset,
+        limit=size,
+        user_id=user_id,
+        assigned_to_id=assigned_to_id,
+        status=status,
+        priority=priority,
+        search=search,
+    )
 
     return TicketListResponse(
         tickets=[TicketResponse.model_validate(ticket) for ticket in tickets],

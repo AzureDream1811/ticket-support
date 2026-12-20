@@ -8,6 +8,7 @@ from app.core.dependencies import (
     CurrentUserOrStaff,
     DBSession,
 )
+from app.db.enums import TicketPriority, TicketStatus
 from app.modules.ticket.schemas import (
     TicketAssignRequest,
     TicketCreateRequest,
@@ -39,8 +40,19 @@ def get_tickets(
     user: CurrentUser,
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
+    status: TicketStatus | None = None,
+    priority: TicketPriority | None = None,
+    search: str | None = None,
 ) -> TicketListResponse:
-    return get_tickets_service(db=db, user=user, page=page, size=size)
+    return get_tickets_service(
+        db=db,
+        user=user,
+        page=page,
+        size=size,
+        status=status,
+        priority=priority,
+        search=search,
+    )
 
 
 @router.get("/{ticket_id}")

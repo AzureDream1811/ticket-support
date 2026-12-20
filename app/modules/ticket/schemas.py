@@ -1,10 +1,11 @@
 # ============ REQUEST =============
 
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from app.db.enums import TicketStatus
+from app.db.enums import TicketPriority, TicketStatus
 
 
 class TicketCreateRequest(BaseModel):
@@ -38,15 +39,15 @@ class TicketAssignRequest(BaseModel):
 class TicketResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
-    user_id: str
-    assigned_to_id: str | None
+    id: UUID
+    user_id: UUID
+    assigned_to_id: UUID | None
     title: str
     description: str
-    priority: str
-    status: str
-    created_at: str
-    updated_at: str | None = None
+    priority: TicketPriority
+    status: TicketStatus
+    created_at: datetime
+    updated_at: datetime | None = None
 
 class TicketListResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
