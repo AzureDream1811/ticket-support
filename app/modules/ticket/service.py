@@ -13,6 +13,7 @@ from app.modules.ticket.repository import (
     get_user_tickets,
 )
 from app.modules.ticket.schemas import (
+    TicketAssignRequest,
     TicketCreateRequest,
     TicketListResponse,
     TicketResponse,
@@ -63,4 +64,38 @@ def get_ticket_service(db: Session, ticket_id: UUID) -> TicketResponse:
     ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
     if not ticket:
         raise NotFoundException("Ticket not found.")
+    return TicketResponse.model_validate(ticket)
+
+
+def assign_ticket_service(
+    db: Session, user: User, ticket_id: UUID, request: TicketAssignRequest
+) -> TicketResponse:
+
+    if user.role != UserRole.ADMIN:
+        raise ForbiddenException("You do not have permission to assign tickets.")
+
+    try:
+        assigned_user = db.query(User).filter(User.id == request.assigned_to_id).first()
+
+        if not assigned_user:
+            raise NotFoundException("Assigned user not found.")
+
+        if assigned_user.role != UserRole.STAFF:
+            raise ForbiddenException("Assigned user must be a staff member.")
+
+        if assigned_user.is_active is False:
+            raise ForbiddenException("Assigned user must be an active staff member.")
+
+        ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
+
+        if not ticket:
+            raise NotFoundException("Ticket not found.")
+
+        ticket.assigned_to_id = request.assigned_to_id
+
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
     return TicketResponse.model_validate(ticket)

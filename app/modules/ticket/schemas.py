@@ -1,5 +1,7 @@
 # ============ REQUEST =============
 
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -17,6 +19,11 @@ class TicketUpdateRequest(BaseModel):
     description: str | None = None
     priority: str | None = None
     status: str | None = None
+
+class TicketAssignRequest(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    assigned_to_id: UUID
 
 
 class TicketResponse(BaseModel):

@@ -9,11 +9,13 @@ from app.core.dependencies import (
     DBSession,
 )
 from app.modules.ticket.schemas import (
+    TicketAssignRequest,
     TicketCreateRequest,
     TicketListResponse,
     TicketResponse,
 )
 from app.modules.ticket.service import (
+    assign_ticket_service,
     create_ticket_service,
     get_ticket_service,
     get_tickets_service,
@@ -50,8 +52,10 @@ def update_ticket(db: DBSession, user: CurrentUser, ticket_id: UUID):
 
 
 @router.patch("/{ticket_id}/assign")
-def assign_ticket(db: DBSession, user: CurrentAdmin, ticket_id: UUID):
-    pass
+def assign_ticket(
+    db: DBSession, user: CurrentAdmin, ticket_id: UUID, request: TicketAssignRequest
+):
+    return assign_ticket_service(db=db, user=user, ticket_id=ticket_id, request=request)
 
 
 @router.patch("/{ticket_id}/status")
