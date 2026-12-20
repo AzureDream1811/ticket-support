@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from app.db.enums import TicketStatus
+
 
 class TicketCreateRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -19,6 +21,13 @@ class TicketUpdateRequest(BaseModel):
     description: str | None = None
     priority: str | None = None
     status: str | None = None
+
+
+class TicketUpdateStatusRequest(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    status: TicketStatus
+
 
 class TicketAssignRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)

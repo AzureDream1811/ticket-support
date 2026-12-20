@@ -13,12 +13,14 @@ from app.modules.ticket.schemas import (
     TicketCreateRequest,
     TicketListResponse,
     TicketResponse,
+    TicketUpdateStatusRequest,
 )
 from app.modules.ticket.service import (
     assign_ticket_service,
     create_ticket_service,
     get_ticket_service,
     get_tickets_service,
+    update_ticket_status_service,
 )
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
@@ -59,5 +61,12 @@ def assign_ticket(
 
 
 @router.patch("/{ticket_id}/status")
-def update_ticket_status(db: DBSession, user: CurrentUserOrStaff, ticket_id: UUID):
-    pass
+def update_ticket_status(
+    db: DBSession,
+    user: CurrentUserOrStaff,
+    ticket_id: UUID,
+    request: TicketUpdateStatusRequest,
+):
+    return update_ticket_status_service(
+        db=db, user=user, ticket_id=ticket_id, request=request
+    )
