@@ -2,9 +2,10 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ForbiddenException, NotFoundException
+from app.core.exceptions import ConflictException, ForbiddenException, NotFoundException
 from app.db.enums import TicketPriority, TicketStatus, UserRole
 from app.db.models import User
+from app.modules.comment.service import _validate_ticket_access
 from app.modules.ticket.repository import (
     create_ticket,
     get_ticket_by_id,
@@ -145,23 +146,52 @@ def assign_ticket_service(
     return TicketResponse.model_validate(ticket)
 
 
+ALLOWED_TRANSITIONS = {
+    TicketStatus.OPEN: {TicketStatus.IN_PROGRESS},
+    TicketStatus.IN_PROGRESS: {TicketStatus.RESOLVED},
+    TicketStatus.RESOLVED: {TicketStatus.CLOSED},
+    TicketStatus.CLOSED: set(),
+}
+
+
 def update_ticket_status_service(
     db: Session, user: User, ticket_id: UUID, request: TicketUpdateStatusRequest
 ) -> TicketResponse:
-    ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
-    if not ticket:
-        raise NotFoundException("Ticket not found.")
 
-    if user.role == UserRole.USER and ticket.user_id != user.id:
-        raise ForbiddenException("You do not have permission to update this ticket.")
+    # Validate ticket existence and user permissions
+    try:
+        ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
+        if not ticket:
+            raise NotFoundException("Ticket not found.")
 
-    if user.role == UserRole.STAFF and ticket.assigned_to_id != user.id:
-        raise ForbiddenException("You do not have permission to update this ticket.")
+        # Validate user role and access
+        if user.role not in {UserRole.ADMIN, UserRole.STAFF}:
+            raise ForbiddenException(
+                "You do not have permission to update ticket status."
+            )
 
-    ticket.status = request.status
-    db.commit()
+        _validate_ticket_access(db=db, user=user, ticket=ticket)
+
+        # Validate status transitions
+        if request.status not in ALLOWED_TRANSITIONS[ticket.status]:
+            raise ConflictException(
+                f"Invalid status transition from {ticket.status.value} to {request.status.value}."
+            )
+
+        if (request.status == TicketStatus.IN_PROGRESS and ticket.assigned_to_id is None):
+            raise ConflictException(
+                "Ticket must be assigned to a staff member before processing."
+            )
+
+        ticket.status = request.status
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
 
     return TicketResponse.model_validate(ticket)
+
 
 def update_ticket_priority_service(
     db: Session, user: User, ticket_id: UUID, request: TicketUpdatePriorityRequest
