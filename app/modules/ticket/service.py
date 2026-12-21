@@ -91,7 +91,7 @@ def get_ticket_service(db: Session, ticket_id: UUID) -> TicketResponse:
 def update_ticket_service(
     db: Session, user: User, ticket_id: UUID, request: TicketUpdateRequest
 ) -> TicketResponse:
-    ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
+    ticket = get_ticket_by_id(db=db, ticket_id=ticket_id, for_update=True)
     if not ticket:
         raise NotFoundException("Ticket not found.")
 
@@ -131,7 +131,7 @@ def assign_ticket_service(
         if assigned_user.is_active is False:
             raise ForbiddenException("Assigned user must be an active staff member.")
 
-        ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
+        ticket = get_ticket_by_id(db=db, ticket_id=ticket_id, for_update=True)
 
         if not ticket:
             raise NotFoundException("Ticket not found.")
@@ -160,7 +160,7 @@ def update_ticket_status_service(
 
     # Validate ticket existence and user permissions
     try:
-        ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
+        ticket = get_ticket_by_id(db=db, ticket_id=ticket_id, for_update=True)
         if not ticket:
             raise NotFoundException("Ticket not found.")
 
@@ -196,7 +196,7 @@ def update_ticket_status_service(
 def update_ticket_priority_service(
     db: Session, user: User, ticket_id: UUID, request: TicketUpdatePriorityRequest
 ) -> TicketResponse:
-    ticket = get_ticket_by_id(db=db, ticket_id=ticket_id)
+    ticket = get_ticket_by_id(db=db, ticket_id=ticket_id, for_update=True)
     if not ticket:
         raise NotFoundException("Ticket not found.")
 

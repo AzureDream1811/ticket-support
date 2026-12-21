@@ -18,7 +18,7 @@ def create_comment_service(
     db: Session, user: User, ticket_id: UUID, request: CommentCreateRequest
 ) -> CommentResponse:
     try:
-        ticket = get_ticket_by_id(db, ticket_id)
+        ticket = get_ticket_by_id(db, ticket_id, for_update=True)
         if not ticket:
             raise NotFoundException(f"Ticket with id {ticket_id} not found.")
 
