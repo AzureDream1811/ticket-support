@@ -8,7 +8,7 @@ from app.db.enums import UserRole
 from app.db.models import User
 from app.modules.auth.repository import get_user_by_id
 from app.modules.auth.schemas import UserResponse
-from app.modules.user.repository import is_email_exists
+from app.modules.user.repository import count_active_admin, is_email_exists
 
 
 def get_current_user_service(user: User) -> UserResponse:
@@ -84,3 +84,14 @@ def update_user_status_with_id(
     db.commit()
     db.refresh(user)
     return UserResponse.model_validate(user)
+
+
+def validate_last_admin(db: Session, target_user: User) -> None:
+    if (
+        target_user.role == UserRole.ADMIN
+        and target_user.is_active
+        and count_active_admin(db) <= 1
+    ):
+        raise ConflictException(
+            "Cannot deactivate or change role of the last active admin"
+        )
