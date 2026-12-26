@@ -19,6 +19,6 @@ app.include_router(statistic_router, prefix="/api/v1")
 app.add_exception_handler(AppException, app_exception_handler)
 
 
-@app.get("/health")
+@app.get("/health", tags=["Health"])
 def health_check():
     return {"status": "healthy"}
