@@ -1,14 +1,16 @@
 from uuid import UUID
 
-from fastapi.exceptions import RequestValidationError
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflictException, NotFoundException
+from app.core.exceptions import ConflictException, ForbiddenException, NotFoundException
 from app.db.enums import UserRole
 from app.db.models import User
-from app.modules.auth.repository import get_user_by_id
 from app.modules.auth.schemas import UserResponse
-from app.modules.user.repository import count_active_admin, is_email_exists
+from app.modules.user.repository import (
+    count_active_admin,
+    is_email_exists,
+    lock_admin_management,
+)
 
 
 def get_current_user_service(user: User) -> UserResponse:
@@ -40,50 +42,76 @@ def get_users_service(db: Session, page: int = 1, size: int = 20) -> list[UserRe
     return [UserResponse.model_validate(user) for user in users]
 
 
-def update_user_role_with_id(
-    db: Session, user_id: UUID, role: UserRole
+def update_user_role_service(
+    db: Session, admin: User, user_id: UUID, role: UserRole
 ) -> UserResponse:
-    user = get_user_by_id(db, user_id)
+    try:
+        lock_admin_management(db)
 
-    if not user:
-        raise NotFoundException("User not found")
+        db.refresh(admin)
 
-    if role not in [UserRole.ADMIN, UserRole.USER, UserRole.STAFF]:
-        raise RequestValidationError("Invalid role")
+        if not admin.is_active or admin.role != UserRole.ADMIN:
+            raise ForbiddenException("Admin access required")
 
-    if role == user.role:
-        raise ConflictException("User already has this role")
+        target = db.get(User, user_id, populate_existing=True)
 
-    if role == UserRole.ADMIN:
-        user.role = UserRole.ADMIN
+        if not target:
+            raise NotFoundException("User not found")
 
-    if role == UserRole.USER:
-        user.role = UserRole.USER
+        if role == target.role:
+            raise ConflictException("User already has this role")
 
-    if role == UserRole.STAFF:
-        user.role = UserRole.STAFF
+        if target.id == admin.id and role != UserRole.ADMIN:
+            raise ForbiddenException("Admin cannot change their own role")
 
-    db.commit()
-    db.refresh(user)
-    return UserResponse.model_validate(user)
+        if target.role == UserRole.ADMIN and role != UserRole.ADMIN:
+            validate_last_admin(db, target)
+
+        target.role = role
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return UserResponse.model_validate(target)
 
 
-def update_user_status_with_id(
-    db: Session, user_id: UUID, is_active: bool
+def update_user_status_service(
+    db: Session, admin: User, user_id: UUID, is_active: bool
 ) -> UserResponse:
-    user = get_user_by_id(db, user_id)
+    try:
+        lock_admin_management(db)
 
-    if not user:
-        raise NotFoundException("User not found")
+        db.refresh(admin)
 
-    if is_active == user.is_active:
-        raise ConflictException("User already has this status")
+        if not admin.is_active or admin.role != UserRole.ADMIN:
+            raise ForbiddenException("Admin access required")
 
-    user.is_active = is_active
+        target = db.get(User, user_id, populate_existing=True)
 
-    db.commit()
-    db.refresh(user)
-    return UserResponse.model_validate(user)
+        if not target:
+            raise NotFoundException("User not found")
+
+        if is_active == target.is_active:
+            raise ConflictException("User already has this status")
+
+        if target.id == admin.id and not is_active:
+            raise ForbiddenException("Admin cannot deactivate their own account")
+
+        if target.role == UserRole.ADMIN and not is_active:
+            validate_last_admin(db, target)
+
+        target.is_active = is_active
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return UserResponse.model_validate(target)
 
 
 def validate_last_admin(db: Session, target_user: User) -> None:

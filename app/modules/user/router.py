@@ -13,8 +13,8 @@ from app.modules.user.service import (
     get_current_user_service,
     get_users_service,
     update_current_user_service,
-    update_user_role_with_id,
-    update_user_status_with_id,
+    update_user_role_service,
+    update_user_status_service,
 )
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -46,7 +46,7 @@ def read_users(
 def update_user_role(
     db: DBSession, admin: CurrentAdmin, user_id: UUID, request: UserRoleUpdateRequest
 ) -> UserResponse:
-    return update_user_role_with_id(db, user_id, request.role)
+    return update_user_role_service(db, admin, user_id, request.role)
 
 
 @router.patch("/{user_id}/active")
@@ -56,4 +56,4 @@ def update_user_active_status(
     user_id: UUID,
     request: UserActiveStatusUpdateRequest,
 ) -> UserResponse:
-    return update_user_status_with_id(db, user_id, request.is_active)
+    return update_user_status_service(db, admin, user_id, request.is_active)
