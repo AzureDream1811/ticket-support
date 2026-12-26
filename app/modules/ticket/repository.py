@@ -50,5 +50,8 @@ def get_tickets(
 
     return tickets, total
 
-def get_ticket_by_id(db: Session, ticket_id: UUID) -> Ticket | None:
-    return db.query(Ticket).filter(Ticket.id == ticket_id).first()
+def get_ticket_by_id(db: Session, ticket_id: UUID, for_update: bool = False) -> Ticket | None:
+    query = db.query(Ticket).filter(Ticket.id == ticket_id)
+    if for_update:
+        query = query.with_for_update().populate_existing()
+    return query.one_or_none()
