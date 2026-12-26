@@ -1,11 +1,16 @@
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     APP_NAME: str = "Ticket Support"
     DEBUG: bool = True
+
+    ADMIN_EMAIL: str | None = None
+    ADMIN_PASSWORD: SecretStr | None = None
+    ADMIN_FULL_NAME: str = "System Administrator"
 
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
